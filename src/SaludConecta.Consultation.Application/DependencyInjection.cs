@@ -1,5 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludConecta.Consultation.Application.Abstractions;
+using SaludConecta.Consultation.Application.Commands;
 using SaludConecta.Consultation.Application.Queries;
 using SaludConecta.Consultation.Application.Services;
 
@@ -23,6 +24,8 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetReferencesQuery, IReadOnlyList<ReferenceDto>>, GetReferencesQueryHandler>();
         services.AddScoped<IQueryHandler<GetReferenceDetailQuery, ReferenceDto>, GetReferenceDetailQueryHandler>();
         services.AddScoped<IQueryHandler<GetCounterReferenceQuery, Domain.Model.Entities.DocumentView>, GetCounterReferenceQueryHandler>();
+        services.AddScoped<IQueryHandler<GetGlossaryQuery, IReadOnlyList<GlossaryEntryDto>>, GetGlossaryQueryHandler>();
+        services.AddScoped<ICommandHandler<AskClinicalAssistantCommand, AssistantAnswerDto>, AskClinicalAssistantCommandHandler>();
         return services;
     }
 }
