@@ -20,6 +20,9 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<GetDocumentsQuery, DocumentPageDto>, GetDocumentsQueryHandler>();
         services.AddScoped<IQueryHandler<GetDocumentDetailQuery, Domain.Model.Entities.DocumentView>, GetDocumentDetailQueryHandler>();
         services.AddScoped<IQueryHandler<GetDocumentContentQuery, DocumentContentDto>, GetDocumentContentQueryHandler>();
+        services.AddScoped<IQueryHandler<GetReferencesQuery, IReadOnlyList<ReferenceDto>>, GetReferencesQueryHandler>();
+        services.AddScoped<IQueryHandler<GetReferenceDetailQuery, ReferenceDto>, GetReferenceDetailQueryHandler>();
+        services.AddScoped<IQueryHandler<GetCounterReferenceQuery, Domain.Model.Entities.DocumentView>, GetCounterReferenceQueryHandler>();
         return services;
     }
 }
