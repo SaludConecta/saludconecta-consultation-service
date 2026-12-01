@@ -14,13 +14,16 @@ public sealed class PatientsController : ControllerBase
 {
     private readonly IQueryHandler<SearchPatientQuery, PatientSearchResultDto> _searchPatientHandler;
     private readonly IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> _summaryHandler;
+    private readonly IQueryHandler<GetPatientHistoryQuery, HistoryPageDto> _historyHandler;
 
     public PatientsController(
         IQueryHandler<SearchPatientQuery, PatientSearchResultDto> searchPatientHandler,
-        IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> summaryHandler)
+        IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> summaryHandler,
+        IQueryHandler<GetPatientHistoryQuery, HistoryPageDto> historyHandler)
     {
         _searchPatientHandler = searchPatientHandler;
         _summaryHandler = summaryHandler;
+        _historyHandler = historyHandler;
     }
 
     [HttpGet("search")]
@@ -105,5 +108,39 @@ public sealed class PatientsController : ControllerBase
                     o.RecordId, ProvenanceResource.From(o.Provenance), o.Code, o.Display, o.Value, o.ValueText, o.Unit,
                     o.ReferenceLow, o.ReferenceHigh, o.Interpretation, o.EffectiveAt)).ToList(),
                 dto.LatestObservations.LastUpdatedAt)));
+    }
+
+    [HttpGet("{patientId:guid}/history")]
+    [Authorize(Roles = "PROFESSIONAL,PATIENT")]
+    [ProducesResponseType(typeof(HistoryPageResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<ActionResult<HistoryPageResource>> GetHistoryAsync(
+        [FromRoute] Guid patientId,
+        [FromQuery] DateOnly? from,
+        [FromQuery] DateOnly? to,
+        [FromQuery] Guid? establishmentId,
+        [FromQuery] int page = 1,
+        [FromQuery] int size = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var actor = User.ToActorContext(Request);
+        var dto = await _historyHandler.HandleAsync(
+            new GetPatientHistoryQuery(actor, patientId, from, to, establishmentId, page, size),
+            cancellationToken);
+
+        return Ok(new HistoryPageResource(
+            dto.Status,
+            dto.Items.Select(h => new HistoryEntryResource(
+                h.RecordId,
+                ProvenanceResource.From(h.ToClinicalSource()),
+                h.OccurredAt,
+                h.Type,
+                new EstablishmentSummaryResource(h.EstablishmentId, h.EstablishmentName),
+                h.Reason,
+                h.Practitioner)).ToList(),
+            dto.Page,
+            dto.Size,
+            dto.Total));
     }
 }
