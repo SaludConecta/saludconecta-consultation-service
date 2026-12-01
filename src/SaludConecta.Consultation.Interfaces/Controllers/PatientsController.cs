@@ -15,15 +15,18 @@ public sealed class PatientsController : ControllerBase
     private readonly IQueryHandler<SearchPatientQuery, PatientSearchResultDto> _searchPatientHandler;
     private readonly IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> _summaryHandler;
     private readonly IQueryHandler<GetPatientHistoryQuery, HistoryPageDto> _historyHandler;
+    private readonly IQueryHandler<GetRecordProvenanceQuery, ProvenanceDetailDto> _provenanceHandler;
 
     public PatientsController(
         IQueryHandler<SearchPatientQuery, PatientSearchResultDto> searchPatientHandler,
         IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> summaryHandler,
-        IQueryHandler<GetPatientHistoryQuery, HistoryPageDto> historyHandler)
+        IQueryHandler<GetPatientHistoryQuery, HistoryPageDto> historyHandler,
+        IQueryHandler<GetRecordProvenanceQuery, ProvenanceDetailDto> provenanceHandler)
     {
         _searchPatientHandler = searchPatientHandler;
         _summaryHandler = summaryHandler;
         _historyHandler = historyHandler;
+        _provenanceHandler = provenanceHandler;
     }
 
     [HttpGet("search")]
@@ -142,5 +145,29 @@ public sealed class PatientsController : ControllerBase
             dto.Page,
             dto.Size,
             dto.Total));
+    }
+
+    [HttpGet("{patientId:guid}/clinical-records/{recordId:guid}/provenance")]
+    [Authorize(Roles = "PROFESSIONAL,PATIENT")]
+    [ProducesResponseType(typeof(ProvenanceDetailResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ProvenanceDetailResource>> GetProvenanceAsync(
+        [FromRoute] Guid patientId,
+        [FromRoute] Guid recordId,
+        CancellationToken cancellationToken)
+    {
+        var actor = User.ToActorContext(Request);
+        var dto = await _provenanceHandler.HandleAsync(
+            new GetRecordProvenanceQuery(actor, patientId, recordId),
+            cancellationToken);
+
+        return Ok(new ProvenanceDetailResource(
+            dto.RecordId,
+            dto.ResourceType,
+            ProvenanceResource.From(dto.Provenance),
+            dto.SourceVersion,
+            dto.IntegratedAt));
     }
 }

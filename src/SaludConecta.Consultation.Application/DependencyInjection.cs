@@ -13,6 +13,8 @@ public static class DependencyInjection
         services.AddScoped<IQueryHandler<SearchPatientQuery, PatientSearchResultDto>, SearchPatientQueryHandler>();
         services.AddScoped<IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto>, GetClinicalSummaryQueryHandler>();
         services.AddScoped<IQueryHandler<GetPatientHistoryQuery, HistoryPageDto>, GetPatientHistoryQueryHandler>();
+        services.AddScoped<IQueryHandler<GetRecordProvenanceQuery, ProvenanceDetailDto>, GetRecordProvenanceQueryHandler>();
+        services.AddScoped<IQueryHandler<GetClinicalEvidenceQuery, IReadOnlyList<ClinicalEvidenceItemDto>>, GetClinicalEvidenceQueryHandler>();
         return services;
     }
 }
