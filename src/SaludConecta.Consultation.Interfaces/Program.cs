@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using SaludConecta.Consultation.Application;
 using SaludConecta.Consultation.Application.Abstractions;
 using SaludConecta.Consultation.Infrastructure;
 using SaludConecta.Consultation.Infrastructure.Persistence;
@@ -124,6 +125,7 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
+builder.Services.AddConsultationApplication();
 builder.Services.AddConsultationInfrastructure(builder.Configuration);
 
 var app = builder.Build();
