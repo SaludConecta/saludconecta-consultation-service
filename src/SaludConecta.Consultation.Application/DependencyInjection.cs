@@ -1,6 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using SaludConecta.Consultation.Application.Abstractions;
 using SaludConecta.Consultation.Application.Queries;
+using SaludConecta.Consultation.Application.Services;
 
 namespace SaludConecta.Consultation.Application;
 
@@ -8,7 +9,9 @@ public static class DependencyInjection
 {
     public static IServiceCollection AddConsultationApplication(this IServiceCollection services)
     {
+        services.AddScoped<IIntegrationEventProcessor, IntegrationEventProcessor>();
         services.AddScoped<IQueryHandler<SearchPatientQuery, PatientSearchResultDto>, SearchPatientQueryHandler>();
+        services.AddScoped<IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto>, GetClinicalSummaryQueryHandler>();
         return services;
     }
 }

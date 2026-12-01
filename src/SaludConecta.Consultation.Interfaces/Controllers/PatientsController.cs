@@ -13,10 +13,14 @@ namespace SaludConecta.Consultation.Interfaces.Controllers;
 public sealed class PatientsController : ControllerBase
 {
     private readonly IQueryHandler<SearchPatientQuery, PatientSearchResultDto> _searchPatientHandler;
+    private readonly IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> _summaryHandler;
 
-    public PatientsController(IQueryHandler<SearchPatientQuery, PatientSearchResultDto> searchPatientHandler)
+    public PatientsController(
+        IQueryHandler<SearchPatientQuery, PatientSearchResultDto> searchPatientHandler,
+        IQueryHandler<GetClinicalSummaryQuery, ClinicalSummaryDto> summaryHandler)
     {
         _searchPatientHandler = searchPatientHandler;
+        _summaryHandler = summaryHandler;
     }
 
     [HttpGet("search")]
@@ -59,5 +63,47 @@ public sealed class PatientsController : ControllerBase
             result.HasAccount,
             result.Authorization,
             result.AuthorizationValidUntil));
+    }
+
+    [HttpGet("{patientId:guid}/summary")]
+    [Authorize(Roles = "PROFESSIONAL")]
+    [ProducesResponseType(typeof(ClinicalSummaryResource), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<ClinicalSummaryResource>> GetSummaryAsync(
+        [FromRoute] Guid patientId,
+        CancellationToken cancellationToken)
+    {
+        var actor = User.ToActorContext(Request);
+        var dto = await _summaryHandler.HandleAsync(new GetClinicalSummaryQuery(actor, patientId), cancellationToken);
+
+        return Ok(new ClinicalSummaryResource(
+            dto.PatientId,
+            new CoverageResource(
+                dto.Coverage.Status,
+                dto.Coverage.LastUpdatedAt,
+                dto.Coverage.Sources.Select(s => new SourceCoverageResource(s.SourceId, s.Name, s.Status, s.LastUpdatedAt)).ToList()),
+            new CategoryResource<AllergyResource>(
+                dto.Allergies.Status,
+                dto.Allergies.Items.Select(a => new AllergyResource(
+                    a.RecordId, ProvenanceResource.From(a.Provenance), a.Substance, a.Code, a.Criticality, a.Reaction, a.RecordedAt)).ToList(),
+                dto.Allergies.LastUpdatedAt),
+            new CategoryResource<ConditionResource>(
+                dto.Conditions.Status,
+                dto.Conditions.Items.Select(c => new ConditionResource(
+                    c.RecordId, ProvenanceResource.From(c.Provenance), c.Description, c.Code, c.ClinicalStatus, c.OnsetDate)).ToList(),
+                dto.Conditions.LastUpdatedAt),
+            new CategoryResource<MedicationResource>(
+                dto.Medications.Status,
+                dto.Medications.Items.Select(m => new MedicationResource(
+                    m.RecordId, ProvenanceResource.From(m.Provenance), m.Name, m.Code, m.Dosage, m.Status, m.EffectiveFrom)).ToList(),
+                dto.Medications.LastUpdatedAt),
+            new CategoryResource<ObservationResource>(
+                dto.LatestObservations.Status,
+                dto.LatestObservations.Items.Select(o => new ObservationResource(
+                    o.RecordId, ProvenanceResource.From(o.Provenance), o.Code, o.Display, o.Value, o.ValueText, o.Unit,
+                    o.ReferenceLow, o.ReferenceHigh, o.Interpretation, o.EffectiveAt)).ToList(),
+                dto.LatestObservations.LastUpdatedAt)));
     }
 }
