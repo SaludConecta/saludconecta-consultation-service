@@ -3,8 +3,10 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using SaludConecta.Consultation.Application.Abstractions;
+using SaludConecta.Consultation.Application.Commands;
 using SaludConecta.Consultation.Application.Services;
 using SaludConecta.Consultation.Domain.Repositories;
+using SaludConecta.Consultation.Infrastructure.AI;
 using SaludConecta.Consultation.Infrastructure.Clients;
 using SaludConecta.Consultation.Infrastructure.Messaging;
 using SaludConecta.Consultation.Infrastructure.Persistence;
@@ -21,6 +23,24 @@ public static class DependencyInjection
         services.Configure<ServicesOptions>(configuration.GetSection(ServicesOptions.SectionName));
         services.Configure<ServiceClientOptions>(configuration.GetSection(ServiceClientOptions.SectionName));
         services.Configure<RabbitMqOptions>(configuration.GetSection(RabbitMqOptions.SectionName));
+        services.Configure<AssistantOptions>(configuration.GetSection(AssistantOptions.SectionName));
+
+        var assistantOptions = configuration.GetSection(AssistantOptions.SectionName).Get<AssistantOptions>() ?? new AssistantOptions();
+        services.AddSingleton(new AssistantLimits(assistantOptions.MonthlyBudgetUsd, assistantOptions.MonthlyMaxRequests));
+
+        if (string.Equals(assistantOptions.Provider, "External", StringComparison.OrdinalIgnoreCase))
+        {
+            services.AddHttpClient<IClinicalAIProvider, ExternalClinicalAIAdapter>((sp, client) =>
+            {
+                var opts = sp.GetRequiredService<IOptions<AssistantOptions>>().Value;
+                client.BaseAddress = new Uri(opts.BaseUrl.EndsWith('/') ? opts.BaseUrl : opts.BaseUrl + "/");
+                client.Timeout = TimeSpan.FromSeconds(Math.Max(5, opts.TimeoutSeconds + 2));
+            });
+        }
+        else
+        {
+            services.AddSingleton<IClinicalAIProvider, FakeClinicalAIAdapter>();
+        }
 
         var connectionString = configuration.GetConnectionString("Default")
             ?? "Host=localhost;Port=5432;Database=consultation_db;Username=consultation_user;Password=consultation_local";

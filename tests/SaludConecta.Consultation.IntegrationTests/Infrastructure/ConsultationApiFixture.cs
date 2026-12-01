@@ -122,6 +122,7 @@ public sealed class ConsultationApiFixture : IAsyncLifetime
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<ConsultationDbContext>();
         await db.Database.MigrateAsync();
+        await GlossarySeeder.SeedAsync(db);
     }
 
     public HttpClient CreateAuthenticatedClient(

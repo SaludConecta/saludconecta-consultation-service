@@ -135,6 +135,7 @@ if (app.Configuration.GetValue<bool>("Database:AutoMigrate"))
     using var scope = app.Services.CreateScope();
     var db = scope.ServiceProvider.GetRequiredService<ConsultationDbContext>();
     await db.Database.MigrateAsync();
+    await GlossarySeeder.SeedAsync(db);
 }
 
 app.UseMiddleware<CorrelationIdMiddleware>();
