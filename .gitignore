@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.cache
+TestResults/
+*.trx
+coverage/
+*.log
+.env
+.env.*
+appsettings.Local.json
