@@ -19,8 +19,23 @@ public sealed class RabbitMqOptions
     public int Port { get; set; } = 5672;
     public string Username { get; set; } = "saludconecta";
     public string Password { get; set; } = "saludconecta_local";
+    /// <summary>Broker virtual host. Hosted brokers such as CloudAMQP use one per account.</summary>
+    public string VirtualHost { get; set; } = "/";
+    /// <summary>Connect with TLS (AMQPS, usually port 5671), as hosted brokers require.</summary>
+    public bool UseTls { get; set; }
     public string ExchangeName { get; set; } = "saludconecta.events";
     public bool Enabled { get; set; } = true;
+
+    public ConnectionFactory CreateConnectionFactory(string clientProvidedName) => new()
+    {
+        HostName = Host,
+        Port = Port,
+        UserName = Username,
+        Password = Password,
+        VirtualHost = VirtualHost,
+        Ssl = new SslOption { Enabled = UseTls, ServerName = Host },
+        ClientProvidedName = clientProvidedName
+    };
 }
 
 public sealed record EventEnvelope(
@@ -87,13 +102,7 @@ public sealed class OutboxPublisherBackgroundService : BackgroundService
             return;
         }
 
-        var factory = new ConnectionFactory
-        {
-            HostName = _options.Host,
-            Port = _options.Port,
-            UserName = _options.Username,
-            Password = _options.Password
-        };
+        var factory = _options.CreateConnectionFactory("consultation-service.outbox");
 
         await using var connection = await factory.CreateConnectionAsync(cancellationToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: cancellationToken);
@@ -205,13 +214,7 @@ public sealed class IntegrationEventsConsumerBackgroundService : BackgroundServi
 
     private async Task RunConsumerAsync(CancellationToken stoppingToken)
     {
-        var factory = new ConnectionFactory
-        {
-            HostName = _options.Host,
-            Port = _options.Port,
-            UserName = _options.Username,
-            Password = _options.Password
-        };
+        var factory = _options.CreateConnectionFactory("consultation-service.consumer");
 
         await using var connection = await factory.CreateConnectionAsync(stoppingToken);
         await using var channel = await connection.CreateChannelAsync(cancellationToken: stoppingToken);
